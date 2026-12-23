@@ -212,7 +212,7 @@ The Jenkins pipeline (`Jenkinsfile`) runs on every push:
 | 1. Pull code                 | Always                 |
 | 2. Lint (`npm run lint`)     | Always                 |
 | 3. Build (`npm run build`)   | Always                 |
-| 4. Build Docker image & push | Skipped for PR builds  |
+| 4. Build Docker image & push | Main branch only       |
 | 5. Deploy over SSH           | Main branch only       |
 
 ### Deploy-related Files
@@ -220,7 +220,7 @@ The Jenkins pipeline (`Jenkinsfile`) runs on every push:
 - **Dockerfile** — Multi-stage build; nginx serves the built frontend
 - **deploy/nginx/admin.conf.tpl** — Nginx template (backend host/port via env)
 - **deploy/nginx/docker-entrypoint.d/99-envsubst.sh** — Env substitution at container start
-- **Jenkinsfile** — Jenkins pipeline definition (Kubernetes agent, Node 24 + Docker)
+- **Jenkinsfile** — Jenkins pipeline definition (`docker-builder` node, Node 24 via `docker run`)
 
 ### Manual Docker Run
 

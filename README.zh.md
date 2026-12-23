@@ -206,7 +206,7 @@ npm run dev
 | 1. 拉取代码             | 始终执行          |
 | 2. 代码检查             | 始终执行          |
 | 3. 构建项目             | 始终执行          |
-| 4. 构建 Docker 镜像     | PR 构建跳过       |
+| 4. 构建 Docker 镜像     | 仅 main 分支     |
 | 5. SSH 部署到服务器     | 仅 main 分支      |
 
 ### 部署相关文件
@@ -214,7 +214,7 @@ npm run dev
 - **Dockerfile** — 多阶段构建，nginx 提供静态文件服务
 - **deploy/nginx/admin.conf.tpl** — nginx 配置模板（后端地址通过环境变量配置）
 - **deploy/nginx/docker-entrypoint.d/99-envsubst.sh** — 容器启动时替换环境变量
-- **Jenkinsfile** — Jenkins 流水线定义（Kubernetes agent，Node 24 + Docker）
+- **Jenkinsfile** — Jenkins 流水线定义（`docker-builder` 节点，Node 24 通过 `docker run` 运行）
 
 ### 手动部署
 
