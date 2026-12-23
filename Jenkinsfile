@@ -107,8 +107,6 @@ pipeline {
                 withCredentials([
                     sshUserPrivateKey(credentialsId: 'hz-ssh-key', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER'),
                     string(credentialsId: 'hz-host', variable: 'SERVER_HOST'),
-                    string(credentialsId: 'firmament-server-host', variable: 'FIRMAMENT_SERVER_HOST'),
-                    string(credentialsId: 'firmament-server-port', variable: 'FIRMAMENT_SERVER_PORT'),
                     usernamePassword(credentialsId: 'docker-hub-credentials', usernameVariable: 'DOCKER_HUB_USER', passwordVariable: 'DOCKER_HUB_PASS')
                 ]) {
                     // 部署脚本经 SSH 标准输入直接执行，不在构建机或服务器上留下含密码的文件；
@@ -118,7 +116,7 @@ pipeline {
                     set +x  # keep encoded credentials out of the log
                     b64() { printf '%s' "$1" | base64 | tr -d '\\n'; }
                     ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new "$SSH_USER@$SERVER_HOST" \\
-                        "PASS_B64=$(b64 "$DOCKER_HUB_PASS") USER_B64=$(b64 "$DOCKER_HUB_USER") IMAGE_B64=$(b64 "$DOCKER_USERNAME/firmament-admin:latest") NAME_B64=$(b64 "$CONTAINER_NAME") HOST_B64=$(b64 "$FIRMAMENT_SERVER_HOST") PORT_B64=$(b64 "$FIRMAMENT_SERVER_PORT") bash -s" <<'REMOTE'
+                        "PASS_B64=$(b64 "$DOCKER_HUB_PASS") USER_B64=$(b64 "$DOCKER_HUB_USER") IMAGE_B64=$(b64 "$DOCKER_USERNAME/firmament-admin:latest") NAME_B64=$(b64 "$CONTAINER_NAME") bash -s" <<'REMOTE'
 set -e
 IMAGE=$(echo "$IMAGE_B64" | base64 -d)
 CONTAINER_NAME=$(echo "$NAME_B64" | base64 -d)
@@ -136,12 +134,13 @@ echo "清理旧容器..."
 docker rm -f "$CONTAINER_NAME" || true
 
 echo "启动新容器..."
+# 后端在同一个 Docker 网络里，nginx 用容器名访问它
 docker run -d \\
   --name "$CONTAINER_NAME" \\
   --restart unless-stopped \\
   --network firmament_app-network \\
-  -e FIRMAMENT_SERVER_HOST="$(echo "$HOST_B64" | base64 -d)" \\
-  -e FIRMAMENT_SERVER_PORT="$(echo "$PORT_B64" | base64 -d)" \\
+  -e FIRMAMENT_SERVER_HOST=firmament-server \\
+  -e FIRMAMENT_SERVER_PORT=8080 \\
   "$IMAGE"
 docker network connect nginx-proxy-manager_default "$CONTAINER_NAME"
 
